@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FTP Manager - 原型</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0f1419;
+      --bg-secondary: #1a2332;
+      --bg-card: #16202d;
+      --accent: #00c896;
+      --accent-dim: #00a67d;
+      --accent-bg: rgba(0, 200, 150, 0.12);
+      --text-primary: #e6edf3;
+      --text-secondary: #8b949e;
+      --text-muted: #6e7681;
+      --border: #30363d;
+      --danger: #f85149;
+      --warning: #d29922;
+      --success: #3fb950;
+      --sidebar-width: 240px;
+      --header-height: 56px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'DM Sans', -apple-system, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* 侧边栏 */
+    .sidebar {
+      width: var(--sidebar-width);
+      background: var(--bg-secondary);
+      border-right: 1px solid var(--border);
+      padding: 1.5rem 0;
+    }
+    .sidebar-brand {
+      padding: 0 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1rem;
+    }
+    .sidebar-brand h1 {
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .sidebar-brand .icon {
+      width: 24px;
+      height: 24px;
+      background: var(--accent);
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      color: var(--bg-primary);
+    }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      padding: 0.625rem 1.25rem;
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.875rem;
+      transition: color 0.15s, background 0.15s;
+    }
+    .nav-item:hover { color: var(--text-primary); background: rgba(255,255,255,0.04); }
+    .nav-item.active { color: var(--accent); background: var(--accent-bg); border-right: 2px solid var(--accent); }
+    .nav-item svg { flex-shrink: 0; opacity: 0.8; }
+    .nav-section { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); padding: 1rem 1.25rem 0.5rem; }
+    .sidebar-footer { margin-top: auto; padding: 1rem 1.25rem; border-top: 1px solid var(--border); font-size: 0.75rem; color: var(--text-muted); }
+
+    /* 主内容区 */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .header {
+      height: var(--header-height);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 1.5rem;
+      background: var(--bg-secondary);
+    }
+    .header h2 { font-size: 1.125rem; font-weight: 600; }
+    .header-actions { display: flex; align-items: center; gap: 1rem; }
+    .user-menu {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.375rem 0.75rem;
+      background: var(--bg-card);
+      border-radius: 8px;
+      font-size: 0.8125rem;
+    }
+    .user-menu .role { color: var(--accent); font-family: 'JetBrains Mono', monospace; font-size: 0.7rem; }
+
+    .content {
+      flex: 1;
+      padding: 1.5rem;
+      overflow-y: auto;
+    }
+
+    /* 卡片 */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1rem;
+    }
+    .card-title { font-size: 0.9375rem; font-weight: 600; }
+
+    /* 统计卡片 */
+    .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+    .stat-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+    }
+    .stat-icon { width: 40px; height: 40px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 1.25rem; }
+    .stat-icon.green { background: rgba(63, 185, 80, 0.2); color: var(--success); }
+    .stat-icon.blue { background: rgba(88, 166, 255, 0.2); color: #58a6ff; }
+    .stat-icon.orange { background: rgba(210, 153, 34, 0.2); color: var(--warning); }
+    .stat-icon.purple { background: rgba(163, 113, 247, 0.2); color: #a371f7; }
+    .stat-value { font-size: 1.5rem; font-weight: 700; font-family: 'JetBrains Mono', monospace; }
+    .stat-label { font-size: 0.8125rem; color: var(--text-secondary); margin-top: 0.25rem; }
+
+    /* 表格 */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.875rem; }
+    th { text-align: left; padding: 0.75rem 1rem; color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--border); }
+    td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .mono { font-family: 'JetBrains Mono', monospace; font-size: 0.8125rem; }
+    .badge {
+      display: inline-block;
+      padding: 0.25rem 0.5rem;
+      border-radius: 6px;
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .badge-success { background: rgba(63, 185, 80, 0.2); color: var(--success); }
+    .badge-warning { background: rgba(210, 153, 34, 0.2); color: var(--warning); }
+    .badge-danger { background: rgba(248, 81, 73, 0.2); color: var(--danger); }
+    .badge-neutral { background: rgba(255,255,255,0.08); color: var(--text-secondary); }
+
+    /* 按钮 */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      border-radius: 8px;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border: none;
+      cursor: pointer;
+      font-family: inherit;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn-primary { background: var(--accent); color: var(--bg-primary); }
+    .btn-secondary { background: rgba(255,255,255,0.08); color: var(--text-primary); border: 1px solid var(--border); }
+    .btn-secondary:hover { background: rgba(255,255,255,0.12); }
+    .btn-danger { background: rgba(248, 81, 73, 0.2); color: var(--danger); }
+    .btn-sm { padding: 0.375rem 0.75rem; font-size: 0.8125rem; }
+    .btn-group { display: flex; gap: 0.5rem; }
+
+    /* 表单 */
+    .form-group { margin-bottom: 1rem; }
+    .form-label { display: block; font-size: 0.8125rem; font-weight: 500; margin-bottom: 0.375rem; color: var(--text-secondary); }
+    input, select, textarea {
+      width: 100%;
+      padding: 0.5rem 0.75rem;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--text-primary);
+      font-size: 0.875rem;
+      font-family: inherit;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+    /* 页面切换 */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    /* 空状态 */
+    .empty-state {
+      text-align: center;
+      padding: 3rem 2rem;
+      color: var(--text-muted);
+    }
+    .empty-state svg { margin-bottom: 1rem; opacity: 0.5; }
+    .empty-state p { font-size: 0.875rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
+        <h1><span class="icon">FTP</span> FTP Manager</h1>
+      </div>
+      <nav>
+        <div class="nav-section">概览</div>
+        <a class="nav-item active" href="#" data-page="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+          仪表盘
+        </a>
+        <div class="nav-section">资源管理</div>
+        <a class="nav-item" href="#" data-page="servers">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="8" rx="2"/><rect x="2" y="14" width="20" height="8" rx="2"/></svg>
+          服务器
+        </a>
+        <a class="nav-item" href="#" data-page="sites">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+          站点管理
+        </a>
+        <div class="nav-section">用户与权限</div>
+        <a class="nav-item" href="#" data-page="users">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          用户管理
+        </a>
+        <a class="nav-item" href="#" data-page="assignments">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M9 14l2 2 4-4"/></svg>
+          权限分配
+        </a>
+        <div class="nav-section">运行状态</div>
+        <a class="nav-item" href="#" data-page="agents">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          客户端状态
+        </a>
+      </nav>
+      <div class="sidebar-footer">
+        超级管理员 · 张三<br>
+        <span class="mono" style="font-size:0.7rem;">v0.1 原型</span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="header">
+        <h2 id="page-title">仪表盘</h2>
+        <div class="header-actions">
+          <div class="user-menu">
+            <span>张三</span>
+            <span class="role">SUPER_ADMIN</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- 仪表盘 -->
+        <div id="page-dashboard" class="page active">
+          <div class="stats-row">
+            <div class="stat-card">
+              <div class="stat-icon green">📦</div>
+              <div>
+                <div class="stat-value">12</div>
+                <div class="stat-label">站点总数</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon blue">🖥️</div>
+              <div>
+                <div class="stat-value">5</div>
+                <div class="stat-label">服务器</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon orange">👤</div>
+              <div>
+                <div class="stat-value">38</div>
+                <div class="stat-label">平台用户</div>
+              </div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-icon purple">✓</div>
+              <div>
+                <div class="stat-value">5/5</div>
+                <div class="stat-label">客户端在线</div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">最近活动</span>
+              <a href="#" class="btn btn-secondary btn-sm">查看全部</a>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>时间</th><th>操作</th><th>操作人</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="mono">2025-03-08 14:32</td>
+                    <td>为用户 <strong>李四</strong> 分配站点 <strong>site_prod</strong></td>
+                    <td>张三</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">2025-03-08 13:15</td>
+                    <td>新增站点 <strong>site_test</strong></td>
+                    <td>张三</td>
+                  </tr>
+                  <tr>
+                    <td class="mono">2025-03-08 11:20</td>
+                    <td>客户端 <strong>srv-web-01</strong> 同步完成</td>
+                    <td>系统</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 服务器 -->
+        <div id="page-servers" class="page">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">服务器列表</span>
+              <span class="text-secondary" style="font-size:0.8125rem">客户端部署在各服务器，用于同步 FTP 配置</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>名称</th><th>主机</th><th>客户端状态</th><th>最后心跳</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>srv-web-01</strong></td>
+                    <td class="mono">192.168.1.101</td>
+                    <td><span class="badge badge-success">在线</span></td>
+                    <td class="mono">2 分钟前</td>
+                    <td><div class="btn-group"><button class="btn btn-secondary btn-sm">编辑</button></div></td>
+                  </tr>
+                  <tr>
+                    <td><strong>srv-web-02</strong></td>
+                    <td class="mono">192.168.1.102</td>
+                    <td><span class="badge badge-success">在线</span></td>
+                    <td class="mono">1 分钟前</td>
+                    <td><div class="btn-group"><button class="btn btn-secondary btn-sm">编辑</button></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 站点管理 -->
+        <div id="page-sites" class="page">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">站点列表</span>
+              <button class="btn btn-primary btn-sm">+ 添加站点</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>站点名称</th><th>缩写</th><th>所属服务器</th><th>FTP 根目录</th><th>用户数</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>生产环境主站</td>
+                    <td class="mono">site_prod</td>
+                    <td>srv-web-01</td>
+                    <td class="mono">/data/site_prod</td>
+                    <td>8</td>
+                    <td><div class="btn-group"><button class="btn btn-secondary btn-sm">编辑</button><button class="btn btn-danger btn-sm">删除</button></div></td>
+                  </tr>
+                  <tr>
+                    <td>测试环境</td>
+                    <td class="mono">site_test</td>
+                    <td>srv-web-01</td>
+                    <td class="mono">/data/site_test</td>
+                    <td>5</td>
+                    <td><div class="btn-group"><button class="btn btn-secondary btn-sm">编辑</button><button class="btn btn-danger btn-sm">删除</button></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 用户管理 -->
+        <div id="page-users" class="page">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">用户列表</span>
+              <button class="btn btn-primary btn-sm">+ 添加用户</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>用户名</th><th>角色</th><th>已分配站点</th><th>FTP 账户示例</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>zhangsan</strong></td>
+                    <td><span class="badge badge-neutral">管理员</span></td>
+                    <td>3</td>
+                    <td class="mono">zhangsan_site_prod</td>
+                    <td><div class="btn-group"><button class="btn btn-secondary btn-sm">编辑</button><button class="btn btn-secondary btn-sm">分配站点</button></div></td>
+                  </tr>
+                  <tr>
+                    <td><strong>lisi</strong></td>
+                    <td><span class="badge badge-neutral">普通用户</span></td>
+                    <td>2</td>
+                    <td class="mono">lisi_site_test</td>
+                    <td><div class="btn-group"><button class="btn btn-secondary btn-sm">编辑</button><button class="btn btn-secondary btn-sm">分配站点</button></div></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 权限分配 -->
+        <div id="page-assignments" class="page">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">用户 - 站点权限</span>
+              <span class="text-secondary" style="font-size:0.8125rem">为用户分配站点后，将生成 FTP 账户 用户名_站点缩写</span>
+            </div>
+            <div class="form-group" style="max-width:400px; margin-bottom:1rem;">
+              <label class="form-label">选择用户</label>
+              <select><option>lisi - 已分配 2 个站点</option><option>zhangsan - 已分配 3 个站点</option></select>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>站点</th><th>FTP 用户名</th><th>状态</th><th>操作</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td>site_prod · 生产环境主站</td>
+                    <td class="mono">lisi_site_prod</td>
+                    <td><span class="badge badge-success">已分配</span></td>
+                    <td><button class="btn btn-danger btn-sm">移除</button></td>
+                  </tr>
+                  <tr>
+                    <td>site_test · 测试环境</td>
+                    <td class="mono">lisi_site_test</td>
+                    <td><span class="badge badge-success">已分配</span></td>
+                    <td><button class="btn btn-danger btn-sm">移除</button></td>
+                  </tr>
+                  <tr>
+                    <td>site_demo · 演示站</td>
+                    <td class="mono">lisi_site_demo</td>
+                    <td><span class="badge badge-neutral">未分配</span></td>
+                    <td><button class="btn btn-primary btn-sm">分配</button></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- 客户端状态 -->
+        <div id="page-agents" class="page">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">客户端状态</span>
+              <span class="text-secondary" style="font-size:0.8125rem">各服务器上的 agent 心跳与同步状态</span>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>服务器</th><th>状态</th><th>最后心跳</th><th>上次同步</th><th>同步结果</th></tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>srv-web-01</strong></td>
+                    <td><span class="badge badge-success">在线</span></td>
+                    <td class="mono">2 分钟前</td>
+                    <td class="mono">10 分钟前</td>
+                    <td><span class="badge badge-success">成功</span></td>
+                  </tr>
+                  <tr>
+                    <td><strong>srv-web-02</strong></td>
+                    <td><span class="badge badge-success">在线</span></td>
+                    <td class="mono">1 分钟前</td>
+                    <td class="mono">10 分钟前</td>
+                    <td><span class="badge badge-success">成功</span></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    document.querySelectorAll('.nav-item[data-page]').forEach(el => {
+      el.addEventListener('click', e => {
+        e.preventDefault();
+        const page = el.dataset.page;
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        el.classList.add('active');
+        const target = document.getElementById('page-' + page);
+        if (target) target.classList.add('active');
+        const titles = {
+          dashboard: '仪表盘',
+          servers: '服务器',
+          sites: '站点管理',
+          users: '用户管理',
+          assignments: '权限分配',
+          agents: '客户端状态'
+        };
+        document.getElementById('page-title').textContent = titles[page] || page;
+      });
+    });
+  </script>
+</body>
+</html>

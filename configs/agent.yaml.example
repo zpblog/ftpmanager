@@ -1,0 +1,22 @@
+# FTP Manager Agent 配置示例
+# 复制到 /etc/ftpmanager-agent/config.yaml 或同目录 config.yaml
+
+server:
+  url: "http://127.0.0.1:8021"  # 服务端地址，生产用 HTTPS
+  api_key: ""                     # 在平台创建服务器时获取
+
+local:
+  server_id: 1                    # 本机在平台中的 server id
+  server_name: "srv-web-01"       # 可选，日志用
+  pure_pw_path: "/usr/bin/pure-pw"
+  ftp_system_user: "ftp"
+  ftp_system_group: "ftp"
+
+sync:
+  interval_seconds: 300
+  retry_interval_seconds: 60
+  cache_path: "/var/lib/ftpmanager-agent/cache.db"
+
+log:
+  level: "info"
+  format: "text"
